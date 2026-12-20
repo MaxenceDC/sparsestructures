@@ -5,7 +5,7 @@ import io.github.maxencedc.sparsestructures.Constants;
 import io.github.maxencedc.sparsestructures.StructureSetsSet;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.commands.Commands;
+import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.network.chat.Component;
 
 import java.io.IOException;
@@ -24,7 +24,7 @@ public class DumpStructureSetsCommand {
 
         dispatcher.register(
             literal("dumpstructuresets")
-                .requires(hasPermission(Commands.LEVEL_ADMINS))
+                .requires(hasPermission(CommandPermissionLevels.LEVEL_ADMINS))
                 .executes(context -> {
                     context.getSource().sendSuccess(() -> Component.translatable("command.sparsestructures.dump.dumping"), false);
                     String fileName = new SimpleDateFormat("'structure_sets_dump_'yy_MM_dd_HH_mm'.txt'").format(new Date());
