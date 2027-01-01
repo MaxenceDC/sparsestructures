@@ -38,11 +38,20 @@ def modrinthToken = token('modrinth_token')
 def curseforgeToken = token('curseforge_token')
 def isDryRun = providers.gradleProperty('dryRun').isPresent()
 
+// Only publish the section of CHANGELOG.md about the current version: from its "## <version>" title to the next one
+def modVersion = project.version.toString()
+def versionChangelog = providers.fileContents(rootProject.layout.projectDirectory.file('CHANGELOG.md')).asText.map { text ->
+    def section = text.split(/(?m)^## /).drop(1).find { it.split(/\s/)[0] == modVersion }
+    def content = section?.readLines()?.drop(1)?.join('\n')?.trim()
+    if (!content) throw new GradleException("CHANGELOG.md has no content for version ${modVersion}. Add a \"## ${modVersion} - <date>\" section to it.")
+    content
+}
+
 publishMods {
     file = releaseJar.flatMap { it.archiveFile }
     displayName = "${mod_name.replaceAll(/(?<=[a-z])(?=[A-Z])/, ' ')} ${project.version}"
     version = project.version.toString()
-    changelog = providers.fileContents(rootProject.layout.projectDirectory.file('CHANGELOG.md')).asText
+    changelog = versionChangelog
     type = [release: STABLE, beta: BETA, alpha: ALPHA][release_type]
     modLoaders.add(loader)
     dryRun = isDryRun
