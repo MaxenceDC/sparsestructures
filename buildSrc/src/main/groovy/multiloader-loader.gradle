@@ -2,27 +2,26 @@ plugins {
     id 'multiloader-common'
 }
 
+// The shared code, for the same version of Minecraft
+def commonPath = ":common:${project.name}"
+
 configurations {
-    commonJava{
+    commonJava {
         canBeResolved = true
     }
-    commonResources{
+    commonResources {
         canBeResolved = true
     }
 }
 
 dependencies {
-    compileOnly(project(':common')) {
-        capabilities {
-            requireCapability "$group:$mod_id"
-        }
-        def loaderAttribute = Attribute.of('io.github.mcgradleconventions.loader', String)
+    compileOnly(project(commonPath)) {
         attributes {
-            attribute(loaderAttribute, 'common')
+            attribute(Attribute.of('io.github.mcgradleconventions.loader', String), 'common')
         }
     }
-    commonJava project(path: ':common', configuration: 'commonJava')
-    commonResources project(path: ':common', configuration: 'commonResources')
+    commonJava project(path: commonPath, configuration: 'commonJava')
+    commonResources project(path: commonPath, configuration: 'commonResources')
 }
 
 tasks.named('compileJava', JavaCompile) {
@@ -35,14 +34,28 @@ processResources {
     from(configurations.commonResources)
 }
 
-/*tasks.named('javadoc', Javadoc).configure {
-    dependsOn(configurations.commonJava)
-    source(configurations.commonJava)
+// The task creating the jar to publish. On obfuscated versions of Minecraft, it's not "jar"
+ext.releaseJar = tasks.named('jar')
+
+// Gather the jars of every loader and Minecraft version in build/libs/<mod version>
+def collectJars = tasks.register('collectJars', Copy) {
+    group = 'build'
+    description = 'Copies the mod jar to build/libs/<mod version>, at the root of the repository.'
+    from({ project.releaseJar })
+    into(rootProject.layout.buildDirectory.dir("libs/${project.version}"))
+}
+tasks.named('build') {
+    dependsOn(collectJars)
 }
 
-tasks.named('sourcesJar', Jar) {
-    dependsOn(configurations.commonJava)
-    from(configurations.commonJava)
-    dependsOn(configurations.commonResources)
-    from(configurations.commonResources)
-}*/
+// IntelliJ launches the game with a task of its own, which may use the JDK of the whole project.
+// Always use the Java version of the Minecraft version instead, as old ones crash on a newer Java.
+tasks.withType(JavaExec).configureEach {
+    javaLauncher = javaToolchains.launcherFor(java.toolchain)
+}
+gradle.projectsEvaluated {
+    tasks.withType(JavaExec).configureEach {
+        // Overwritten by IntelliJ after the task is created, and Gradle wants it to match the launcher
+        executable = javaLauncher.get().executablePath.asFile.path
+    }
+}

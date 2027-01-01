@@ -3,14 +3,29 @@ plugins {
     id 'maven-publish'
 }
 
+// The projects are named ":<loader>:<minecraft version>", with the loader being "common" for the shared code
+ext.loader = project.parent.name
+
+// Load versions/<minecraft version>.properties, the same way as gradle.properties
+def versionProperties = new Properties()
+versionProperties.load(new StringReader(
+        providers.fileContents(rootProject.layout.projectDirectory.file("versions/${project.name}.properties")).asText.get()))
+versionProperties.each { key, value -> ext[key] = value }
+
+// Has to be different for each loader, as Gradle mixes up the projects sharing the same name and group
+def modGroup = rootProject.group
+group = "${modGroup}.${loader}"
+
 base {
-    archivesName = "${mod_id}-${project.name}-${minecraft_version}"
+    archivesName = "${mod_id}-${loader}-${minecraft_version}"
 }
 
 java {
     toolchain.languageVersion = JavaLanguageVersion.of(java_version)
-    //withSourcesJar()
-    //withJavadocJar()
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8' // Not the default before Java 18
 }
 
 repositories {
@@ -49,21 +64,23 @@ repositories {
 ['apiElements', 'runtimeElements'].each { variant ->
     configurations."$variant".outgoing {
         capability("$group:${project.name}:$version")
-        capability("$group:${base.archivesName.get()}:$version")
-        capability("$group:$mod_id-${project.name}-${minecraft_version}:$version")
-        capability("$group:$mod_id:$version")
+        capability("$modGroup:${base.archivesName.get()}:$version")
+        capability("$modGroup:$mod_id:$version")
     }
     publishing.publications.configureEach {
         suppressPomMetadataWarningsFor(variant)
     }
 }
 
-
-/*sourcesJar {
-    from(rootProject.file('LICENSE')) {
-        rename { "${it}_${mod_name}" }
+// Implement mcgradleconventions loader attribute
+def loaderAttribute = Attribute.of('io.github.mcgradleconventions.loader', String)
+['apiElements', 'runtimeElements', 'compileClasspath', 'runtimeClasspath'].each { variant ->
+    configurations.named(variant) {
+        attributes {
+            attribute(loaderAttribute, loader)
+        }
     }
-}*/
+}
 
 jar {
     from(rootProject.file('LICENSE')) {
@@ -75,7 +92,7 @@ jar {
                 'Specification-Title'   : mod_name,
                 'Specification-Vendor'  : mod_author,
                 'Specification-Version' : project.jar.archiveVersion,
-                'Implementation-Title'  : project.name,
+                'Implementation-Title'  : loader,
                 'Implementation-Version': project.jar.archiveVersion,
                 'Implementation-Vendor' : mod_author,
                 'Built-On-Minecraft'    : minecraft_version
@@ -86,9 +103,11 @@ jar {
 processResources {
     var expandProps = [
             'version'                      : version,
-            'group'                        : project.group, //Else we target the task's group.
+            'group'                        : modGroup, //Else we target the task's group.
             'minecraft_version'            : minecraft_version,
             'minecraft_version_range'      : minecraft_version_range,
+            // Same range with the syntax of Fabric: "[1.21.1, 1.21.2)" becomes ">=1.21.1 <1.21.2-"
+            'fabric_minecraft_version_range': minecraft_version_range.replaceFirst(/^\[(.+), *(.+)\)$/, '>=$1 <$2-'),
             'fabric_version'               : fabric_version,
             'fabric_loader_version'        : fabric_loader_version,
             'mod_name'                     : mod_name,
@@ -96,10 +115,14 @@ processResources {
             'mod_id'                       : mod_id,
             'license'                      : license,
             'description'                  : project.description,
-            'neoforge_version'             : neoforge_version,
-            'neoforge_loader_version_range': neoforge_loader_version_range,
+            // Not every Minecraft version supports these two loaders
+            'forge_version'                : findProperty('forge_version') ?: '',
+            'forge_loader_version_range'   : findProperty('forge_loader_version_range') ?: '',
+            'neoforge_version'             : findProperty('neoforge_version') ?: '',
+            'neoforge_loader_version_range': findProperty('neoforge_loader_version_range') ?: '',
             'credits'                      : credits,
-            'java_version'                 : java_version
+            'java_version'                 : java_version,
+            'mixin_java_version'           : java_version == '17' ? 'JAVA_17' : 'JAVA_21'
     ]
 
     var jsonExpandProps = expandProps.collectEntries {
@@ -120,7 +143,8 @@ processResources {
 publishing {
     publications {
         register('mavenJava', MavenPublication) {
-            artifactId base.archivesName.get()
+            groupId = modGroup
+            artifactId = base.archivesName.get()
             from components.java
         }
     }

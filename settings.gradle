@@ -13,15 +13,55 @@ pluginManagement {
                 includeGroupAndSubgroups('net.fabricmc')
             }
         }
+        exclusiveContent {
+            forRepository {
+                maven {
+                    name = 'Forge'
+                    url = uri('https://maven.minecraftforge.net')
+                }
+            }
+            filter {
+                includeGroupAndSubgroups('net.minecraftforge')
+            }
+        }
     }
 }
 
 plugins {
-    id 'org.gradle.toolchains.foojay-resolver-convention' version '0.8.0'
+    id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
+    // see https://codeberg.org/stonecutter/stonecutter for new versions
+    id 'dev.kikugie.stonecutter' version '0.10.2'
 }
 
 // This should match the folder name of the project, or else IDEA may complain (see https://youtrack.jetbrains.com/issue/IDEA-317606)
 rootProject.name = 'sparsestructures'
-include('common')
-include('fabric')
-include('neoforge')
+
+// Every versions/<minecraft version>.properties file is a supported Minecraft version, built for the loaders it lists.
+// The projects are named ":<loader>:<minecraft version>", for example ":fabric:26.4.1".
+def loadersByVersion = [:]
+file('versions').listFiles().findAll { it.name.endsWith('.properties') }.each { f ->
+    def props = new Properties()
+    f.withInputStream { props.load(it) }
+    loadersByVersion[f.name - '.properties'] = props.getProperty('loaders').split(',')*.trim()
+}
+
+stonecutter {
+    kotlinController = false
+    centralScript = 'build.gradle'
+
+    create(rootProject) {
+        // The version the sources are written for in git (see CONTRIBUTING.md)
+        vcsVersion = main_minecraft_version
+
+        branch('common') { versions(*loadersByVersion.keySet().toList()) }
+        ['fabric', 'forge', 'neoforge'].each { loader ->
+            def supported = loadersByVersion.keySet().findAll { loader in loadersByVersion[it] }.toList()
+            // ForgeGradle can't be used for the versions where Forge was obfuscated, so they have their own build script
+            def legacy = supported.findAll { loader == 'forge' && eval(it, '<1.20.5') }
+            branch(loader) {
+                versions(*(supported - legacy))
+                if (legacy) versions(*legacy).buildscript('build.legacy.gradle')
+            }
+        }
+    }
+}

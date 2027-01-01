@@ -34,11 +34,11 @@ The config can be found in the `config` folder of your instance, and is named `s
 You can disable structures with a factor of `0`.
     * ⚠️ **Warning** : a very low value (like `0.01`) makes the world generation process considerably slower.
 * `idBasedSalt` : a boolean that indicates whether the salt used to generate all structures should be based on the structure ID. This is meant to avoid structure clustering as some mods leave the salt to 0. The default value is `true`.
-* `customSpreadFactors` : a list of custom spread factors for specific structures. The default value makes the mansion twice as rare as an example (which has no effects with a global `spreadFactor` of 2). If you want to change the spread factor of a structure, you can add an entry to this list. Each entry is a JSON object with two fields : `name` (the name of the structure) and `spreadFactor` (the spread factor of the structure). Here's an example :
+* `customSpreadFactors` : a list of custom spread factors for specific structures. The default value makes the mansion twice as rare as an example (which has no effects with a global `spreadFactor` of 2). If you want to change the spread factor of a structure, you can add an entry to this list. Each entry is a JSON object with two fields : `structure` (the name of a structure or structure set) and `factor` (its spread factor). Here's an example :
 ```json5
 {
-    "name": "minecraft:mansion",
-    "spreadFactor": 2
+    "structure": "minecraft:mansion",
+    "factor": 2
 }
 // More detailed info can be found inside the config file
 ```

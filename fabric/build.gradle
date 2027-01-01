@@ -1,49 +1,55 @@
 plugins {
     id 'multiloader-loader'
-    id 'net.fabricmc.fabric-loom'
 }
+
+// Minecraft isn't obfuscated anymore since 26.1
+def obfuscated = stonecutter.current.parsed.matches('<26.1')
+apply plugin: obfuscated ? 'net.fabricmc.fabric-loom-remap' : 'net.fabricmc.fabric-loom'
+
 dependencies {
     minecraft "com.mojang:minecraft:${minecraft_version}"
-    implementation "net.fabricmc:fabric-loader:${fabric_loader_version}"
-    implementation "net.fabricmc.fabric-api:fabric-api:${fabric_version}"
+    if (obfuscated) {
+        mappings loom.layered {
+            officialMojangMappings()
+            parchment("org.parchmentmc.data:parchment-${parchment_minecraft}:${parchment_version}@zip")
+        }
+        modImplementation "net.fabricmc:fabric-loader:${fabric_loader_version}"
+        modImplementation "net.fabricmc.fabric-api:fabric-api:${fabric_version}"
+    } else {
+        implementation "net.fabricmc:fabric-loader:${fabric_loader_version}"
+        implementation "net.fabricmc.fabric-api:fabric-api:${fabric_version}"
+    }
 }
 
 loom {
-    def aw = project(':common').file("src/main/resources/${mod_id}.accesswidener")
+    def aw = rootProject.file("common/src/main/resources/${mod_id}.accesswidener")
     if (aw.exists()) {
         accessWidenerPath.set(aw)
+    }
+    if (obfuscated) {
+        mixin {
+            useLegacyMixinAp = true
+            defaultRefmapName.set("${mod_id}.refmap.json")
+        }
     }
     runs {
         client {
             client()
-            setConfigName('Fabric Client')
+            setConfigName("Fabric Client ${minecraft_version}")
             ideConfigGenerated(true)
             runDir('runs/client')
         }
         server {
             server()
-            setConfigName('Fabric Server')
+            setConfigName("Fabric Server ${minecraft_version}")
             ideConfigGenerated(true)
             runDir('runs/server')
         }
     }
 }
 
-// Implement mcgradleconventions loader attribute
-def loaderAttribute = Attribute.of('io.github.mcgradleconventions.loader', String)
-['apiElements', 'runtimeElements', 'includeInternal', 'modCompileClasspath'].each { variant ->
-    configurations.named("$variant") {
-        attributes {
-            attribute(loaderAttribute, 'fabric')
-        }
-    }
+if (obfuscated) {
+    releaseJar = tasks.named('remapJar')
 }
-sourceSets.configureEach {
-    [it.compileClasspathConfigurationName, it.runtimeClasspathConfigurationName].each { variant->
-        configurations.named("$variant") {
-            attributes {
-                attribute(loaderAttribute, 'fabric')
-            }
-        }
-    }
-}
+
+apply from: rootProject.file('gradle/publishing.gradle')
