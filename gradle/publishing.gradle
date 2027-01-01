@@ -1,0 +1,88 @@
+// Shared Modrinth / CurseForge publishing setup, applied by the fabric, forge and neoforge projects.
+// Tokens: copy .env.example to .env and fill it in (.env is git-ignored).
+// Usage: ./gradlew publishMods                  (EVERY Minecraft version and loader, both sites)
+//        ./gradlew :fabric:26.4.1:publishMods    (one loader and Minecraft version)
+//        ./gradlew publishModrinth / publishCurseforge (one site)
+//        add -PdryRun to any of these to test without uploading anything.
+
+apply plugin: 'me.modmuss50.mod-publish-plugin'
+
+def loader = project.loader // 'fabric', 'forge' or 'neoforge'
+def mcVersions = publish_minecraft_versions.split(',').collect { it.trim() }.findAll { !it.isEmpty() }
+
+// Tokens are looked up, in order, from: a real environment variable (MODRINTH_TOKEN / CURSEFORGE_TOKEN),
+// the git-ignored .env file at the project root (same names, see .env.example),
+// then ~/.gradle/gradle.properties (modrinth_token / curseforge_token).
+def dotEnv = [:]
+def dotEnvText = providers.fileContents(rootProject.layout.projectDirectory.file('.env')).asText.getOrNull()
+dotEnvText?.eachLine { String line ->
+    line = line.trim()
+    if (!line || line.startsWith('#')) return
+    if (line.startsWith('export ')) line = line.substring(7).trim()
+    int eq = line.indexOf('=')
+    if (eq <= 0) return
+    String value = line.substring(eq + 1).trim()
+    if (value.length() >= 2 && (value[0] == '"' || value[0] == "'") && value[-1] == value[0]) {
+        value = value.substring(1, value.length() - 1)
+    }
+    if (value) dotEnv[line.substring(0, eq).trim()] = value
+}
+
+def token = { String name ->
+    String envName = name.toUpperCase()
+    providers.environmentVariable(envName)
+        .orElse(providers.provider { dotEnv[envName] })
+        .orElse(providers.gradleProperty(name))
+}
+def modrinthToken = token('modrinth_token')
+def curseforgeToken = token('curseforge_token')
+def isDryRun = providers.gradleProperty('dryRun').isPresent()
+
+publishMods {
+    file = releaseJar.flatMap { it.archiveFile }
+    displayName = "${mod_name.replaceAll(/(?<=[a-z])(?=[A-Z])/, ' ')} ${project.version}"
+    version = project.version.toString()
+    changelog = providers.fileContents(rootProject.layout.projectDirectory.file('CHANGELOG.md')).asText
+    type = [release: STABLE, beta: BETA, alpha: ALPHA][release_type]
+    modLoaders.add(loader)
+    dryRun = isDryRun
+
+    modrinth {
+        accessToken = modrinthToken
+        projectId = modrinth_id
+        minecraftVersions.addAll(mcVersions)
+        if (loader == 'fabric') {
+            requires('fabric-api')
+        }
+    }
+
+    curseforge {
+        accessToken = curseforgeToken
+        projectId = curseforge_id
+        minecraftVersions.addAll(mcVersions)
+        clientRequired = true
+        serverRequired = true
+        if (loader == 'fabric') {
+            requires('fabric-api')
+        }
+    }
+}
+
+// Check tokens for every site about to be published before any upload starts,
+// so a missing token never leaves a release on only one site.
+gradle.taskGraph.whenReady { graph ->
+    def scheduled = { String name -> graph.hasTask("${project.path}:${name}") }
+    if (isDryRun) {
+        if (scheduled('publishModrinth') || scheduled('publishCurseforge')) {
+            logger.lifecycle("[${project.path}] DRY RUN: nothing will be uploaded.")
+        }
+        return
+    }
+    def missing = []
+    if (scheduled('publishModrinth') && !modrinthToken.isPresent()) missing << 'Modrinth (MODRINTH_TOKEN or modrinth_token)'
+    if (scheduled('publishCurseforge') && !curseforgeToken.isPresent()) missing << 'CurseForge (CURSEFORGE_TOKEN or curseforge_token)'
+    if (missing) {
+        throw new GradleException("Missing publishing token for ${missing.join(', ')}. " +
+            'Set it as an environment variable or in the .env file at the project root, or pass -PdryRun to test without uploading.')
+    }
+}

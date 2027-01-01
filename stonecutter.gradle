@@ -1,0 +1,29 @@
+// This is the build script of the root project. Each loader has its own one, used for every Minecraft version.
+plugins {
+    id 'dev.kikugie.stonecutter'
+    // see https://maven.fabricmc.net/fabric-loom/fabric-loom.gradle.plugin/maven-metadata.xml for new versions
+    id 'net.fabricmc.fabric-loom' version '1.20.2' apply false
+    // Same plugin, for the obfuscated versions of Minecraft (before 26.1). Keep both on the same version
+    id 'net.fabricmc.fabric-loom-remap' version '1.20.2' apply false
+    // see https://projects.neoforged.net/neoforged/moddevgradle for new versions
+    id 'net.neoforged.moddev' version '2.0.151' apply false
+    // Same plugin, for Minecraft 1.20.1. Keep both on the same version
+    id 'net.neoforged.moddev.legacyforge' version '2.0.151' apply false
+    // see https://files.minecraftforge.net/net/minecraftforge/gradle/index.html for new versions
+    id 'net.minecraftforge.gradle' version '7.0.42' apply false
+    // Embeds libraries in the Forge jar
+    id 'net.minecraftforge.jarjar' version '0.2.3' apply false
+    // see https://modmuss50.github.io/mod-publish-plugin/ for docs and https://plugins.gradle.org/plugin/me.modmuss50.mod-publish-plugin for new versions
+    id 'me.modmuss50.mod-publish-plugin' version '2.2.1' apply false
+}
+
+// The version shown in the IDE. Don't edit this line, run the "Set active project to ..." tasks instead
+stonecutter.active '26.4.1'
+
+// Applied to the sources of every loader and Minecraft version
+stonecutter.parameters {
+    // Simple renames can be listed here instead of adding "//? if" comments everywhere they are used
+    replacements.string(current.parsed.matches('>=1.21.11')) {
+        replace('.location()', '.identifier()')
+    }
+}

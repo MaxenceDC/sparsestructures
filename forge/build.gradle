@@ -1,0 +1,62 @@
+// Used for Minecraft 1.21.1, see build.legacy.gradle for the older versions.
+plugins {
+    id 'multiloader-loader'
+    id 'net.minecraftforge.gradle'
+    id 'net.minecraftforge.jarjar'
+}
+
+// Forge doesn't bundle MixinExtras on these versions, so it has to be embedded in our jar
+jarJar.register()
+jar {
+    archiveClassifier = 'slim'
+}
+tasks.named('jarJar') {
+    archiveClassifier = null
+}
+releaseJar = tasks.named('jarJar')
+
+minecraft {
+    mappings channel: 'official', version: minecraft_version
+
+    // Automatically enable forge AccessTransformers if the file exists
+    def at = rootProject.file('forge/src/main/resources/META-INF/accesstransformer.cfg')
+    if (at.exists()) {
+        accessTransformer = at
+    }
+
+    runs {
+        configureEach {
+            workingDir = layout.projectDirectory.dir("runs/${it.name}")
+            args '--mixin.config', "${mod_id}.mixins.json", '--mixin.config', "${mod_id}.forge.mixins.json"
+        }
+        register('client')
+        register('server')
+    }
+}
+
+repositories {
+    minecraft.mavenizer(it)
+    maven fg.forgeMaven
+    maven fg.minecraftLibsMaven
+}
+
+dependencies {
+    implementation minecraft.dependency("net.minecraftforge:forge:${minecraft_version}-${forge_version}")
+
+    compileOnly(annotationProcessor('io.github.llamalad7:mixinextras-common:0.5.0'))
+    implementation('io.github.llamalad7:mixinextras-forge:0.5.0')
+    jarJar('io.github.llamalad7:mixinextras-forge:0.5.0')
+}
+
+jar {
+    manifest.attributes('MixinConfigs': "${mod_id}.mixins.json,${mod_id}.forge.mixins.json")
+}
+
+// Forge needs the classes and the resources to be in the same folder
+sourceSets.each {
+    def dir = layout.buildDirectory.dir("sourcesSets/$it.name")
+    it.output.resourcesDir = dir
+    it.java.destinationDirectory = dir
+}
+
+apply from: rootProject.file('gradle/publishing.gradle')

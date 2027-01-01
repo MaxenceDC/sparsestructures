@@ -1,0 +1,55 @@
+// Used for Minecraft 1.20.1, see build.gradle for the newer versions.
+plugins {
+    id 'multiloader-loader'
+    id 'net.neoforged.moddev.legacyforge'
+}
+
+mixin {
+    add(sourceSets.main, "${mod_id}.refmap.json")
+
+    config("${mod_id}.mixins.json")
+    config("${mod_id}.forge.mixins.json")
+}
+
+legacyForge {
+    version = "${minecraft_version}-${forge_version}"
+
+    // Automatically enable forge AccessTransformers if the file exists
+    def at = rootProject.file('forge/src/main/resources/META-INF/accesstransformer.cfg')
+    if (at.exists()) {
+        accessTransformers.from(at.absolutePath)
+    }
+    parchment {
+        minecraftVersion = parchment_minecraft
+        mappingsVersion = parchment_version
+    }
+    runs {
+        configureEach {
+            ideName = "Forge ${it.name.capitalize()} ${minecraft_version}"
+            gameDirectory = file("runs/${it.name}")
+        }
+        client {
+            client()
+        }
+        server {
+            server()
+        }
+    }
+    mods {
+        "${mod_id}" {
+            sourceSet sourceSets.main
+        }
+    }
+}
+
+dependencies {
+    annotationProcessor('org.spongepowered:mixin:0.8.5-SNAPSHOT:processor')
+}
+
+jar {
+    manifest.attributes('MixinConfigs': "${mod_id}.mixins.json,${mod_id}.forge.mixins.json")
+}
+
+releaseJar = tasks.named('reobfJar')
+
+apply from: rootProject.file('gradle/publishing.gradle')
