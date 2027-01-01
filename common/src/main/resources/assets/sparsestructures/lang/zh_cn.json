@@ -1,0 +1,6 @@
+{
+  "command.sparsestructures.dump.dumping": "正在导出结构集…",
+  "command.sparsestructures.dump.success": "结构集已导出至 `%s`",
+  "command.sparsestructures.dump.failure": "导出结构集失败，请查看日志了解错误详情",
+  "command.sparsestructures.dump.server": "（可在服务器文件中找到导出结果）"
+}

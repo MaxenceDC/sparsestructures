@@ -2,6 +2,13 @@
 
 Each version below needs a title like `## 1.2.3 - YYYY-MM-DD`: its section is what gets published on Modrinth and CurseForge.
 
+## 3.2 - 2027-01-01
+
+- Fixed a possible freeze or crash while loading a world on Minecraft 26.1 and above, thanks to [rianfalltwilight-lab](https://github.com/rianfalltwilight-lab) ([#69](https://github.com/MaxenceDC/sparsestructures/issues/69), [#73](https://github.com/MaxenceDC/sparsestructures/pull/73))
+- The file name in the feedback of `/dumpstructuresets` can now be clicked to open the file, in singleplayer or when hosting a LAN world ([#52](https://github.com/MaxenceDC/sparsestructures/issues/52))
+- Added (AI-generated) translations for Spanish (Spain and Mexico), German, Chinese (Simplified and Traditional), Japanese, Portuguese (Brazil and Portugal), Russian, Polish, Korean, Ukrainian, Turkish and Italian
+- Fixed the feedback of `/dumpstructuresets` always being partly in English on servers, and the file name not being underlined
+
 ## 3.1.6 - 2026-12-21
 
 - Updated to Minecraft 26.4.1

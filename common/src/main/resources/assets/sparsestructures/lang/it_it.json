@@ -1,0 +1,6 @@
+{
+  "command.sparsestructures.dump.dumping": "Esportazione dei set di strutture in corso...",
+  "command.sparsestructures.dump.success": "Set di strutture esportati in `%s`",
+  "command.sparsestructures.dump.failure": "Impossibile esportare i set di strutture, consulta i registri per vedere gli errori",
+  "command.sparsestructures.dump.server": "(puoi trovare il risultato nei file del server)"
+}

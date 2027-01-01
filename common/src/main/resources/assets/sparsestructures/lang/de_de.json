@@ -1,0 +1,6 @@
+{
+  "command.sparsestructures.dump.dumping": "Konstruktionssammlungen werden exportiert …",
+  "command.sparsestructures.dump.success": "Konstruktionssammlungen wurden in `%s` exportiert",
+  "command.sparsestructures.dump.failure": "Konstruktionssammlungen konnten nicht exportiert werden, siehe Protokoll für Einzelheiten",
+  "command.sparsestructures.dump.server": "(das Ergebnis befindet sich in den Dateien des Servers)"
+}

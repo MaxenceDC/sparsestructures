@@ -1,0 +1,6 @@
+{
+  "command.sparsestructures.dump.dumping": "Выгрузка наборов структур...",
+  "command.sparsestructures.dump.success": "Наборы структур выгружены в `%s`",
+  "command.sparsestructures.dump.failure": "Не удалось выгрузить наборы структур, подробности об ошибках смотрите в журнале",
+  "command.sparsestructures.dump.server": "(результат находится в файлах сервера)"
+}

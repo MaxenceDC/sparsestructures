@@ -1,0 +1,6 @@
+{
+  "command.sparsestructures.dump.dumping": "正在匯出結構集...",
+  "command.sparsestructures.dump.success": "結構集已匯出至 `%s`",
+  "command.sparsestructures.dump.failure": "匯出結構集失敗，請查看記錄檔以了解錯誤詳情",
+  "command.sparsestructures.dump.server": "（可在伺服器檔案中找到匯出結果）"
+}

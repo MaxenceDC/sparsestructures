@@ -1,0 +1,6 @@
+{
+  "command.sparsestructures.dump.dumping": "Exportando os conjuntos de estruturas...",
+  "command.sparsestructures.dump.success": "Conjuntos de estruturas exportados para `%s`",
+  "command.sparsestructures.dump.failure": "Falha ao exportar os conjuntos de estruturas, verifique os registros para ver os erros",
+  "command.sparsestructures.dump.server": "(você pode encontrar o resultado nos arquivos do servidor)"
+}

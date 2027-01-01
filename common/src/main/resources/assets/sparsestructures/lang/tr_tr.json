@@ -1,0 +1,6 @@
+{
+  "command.sparsestructures.dump.dumping": "Yapı setleri dışa aktarılıyor...",
+  "command.sparsestructures.dump.success": "Yapı setleri `%s` dosyasına aktarıldı",
+  "command.sparsestructures.dump.failure": "Yapı setleri dışa aktarılamadı, hatalar için günlükleri kontrol edin",
+  "command.sparsestructures.dump.server": "(sonucu sunucu dosyalarında bulabilirsiniz)"
+}

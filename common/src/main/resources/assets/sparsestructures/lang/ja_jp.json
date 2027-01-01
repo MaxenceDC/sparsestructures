@@ -1,0 +1,6 @@
+{
+  "command.sparsestructures.dump.dumping": "構造物集合を出力しています…",
+  "command.sparsestructures.dump.success": "構造物集合を `%s` に出力しました",
+  "command.sparsestructures.dump.failure": "構造物集合の出力に失敗しました。エラーの詳細はログを確認してください",
+  "command.sparsestructures.dump.server": "（出力結果はサーバーのファイル内にあります）"
+}

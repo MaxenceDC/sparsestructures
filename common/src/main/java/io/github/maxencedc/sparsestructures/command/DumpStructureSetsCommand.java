@@ -10,7 +10,11 @@ import net.minecraft.commands.CommandPermissionLevels;
 //?} else if >=1.21.11 {
 /*import net.minecraft.commands.Commands;
 *///?}
+import net.minecraft.locale.Language;
+import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.server.level.ServerPlayer;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -37,22 +41,28 @@ public class DumpStructureSetsCommand {
                 /*.requires(cs -> cs.hasPermission(2))
                 *///?}
                 .executes(context -> {
-                    context.getSource().sendSuccess(() -> Component.translatable("command.sparsestructures.dump.dumping"), false);
+                    ServerPlayer localPlayer = getLocalPlayer(context.getSource());
+                    CommandSourceStack source = localPlayer == null ? context.getSource() : context.getSource().withSource(new LocalPlayerCommandSource(localPlayer));
+                    source.sendSuccess(() -> translatable("command.sparsestructures.dump.dumping"), false);
                     String fileName = new SimpleDateFormat("'structure_sets_dump_'yy_MM_dd_HH_mm'.txt'").format(new Date());
                     try {
-                        dumpStructureSets(fileName);
-                        context.getSource().sendSuccess(() -> {
-                            boolean isDedicatedServer = context.getSource().getServer().isDedicatedServer();
-                            Component underlinedFile = Component.literal(fileName).withStyle(ChatFormatting.UNDERLINE);
-                            String message = Component.translatable("command.sparsestructures.dump.success", underlinedFile).getString();
-                            if (isDedicatedServer) {
-                                message += "\n" + Component.translatable("command.sparsestructures.dump.server").getString();
+                        Path file = dumpStructureSets(fileName);
+                        source.sendSuccess(() -> {
+                            boolean isDedicatedServer = source.getServer().isDedicatedServer();
+                            MutableComponent underlinedFile = Component.literal(fileName).withStyle(ChatFormatting.UNDERLINE);
+                            // The file can only be opened by the player whose computer it is on
+                            if (localPlayer != null && Files.exists(file)) {
+                                underlinedFile.withStyle(style -> style.withClickEvent(openFile(file)));
                             }
-                            return Component.literal(message);
+                            MutableComponent message = translatable("command.sparsestructures.dump.success", underlinedFile);
+                            if (isDedicatedServer) {
+                                message.append("\n").append(translatable("command.sparsestructures.dump.server"));
+                            }
+                            return message;
                         }, false);
                         return 1;
                     } catch (IOException e) {
-                        context.getSource().sendFailure(Component.translatable("command.sparsestructures.dump.failure"));
+                        source.sendFailure(translatable("command.sparsestructures.dump.failure"));
                         Constants.LOG.error("Failed to dump structure sets\n", e);
                         return 0;
                     }
@@ -60,11 +70,34 @@ public class DumpStructureSetsCommand {
         );
     }
 
-    private static void dumpStructureSets(String fileName) throws IOException {
+    // The player running the world on their own computer (singleplayer or LAN host), or null for anyone else
+    private static ServerPlayer getLocalPlayer(CommandSourceStack source) {
+        ServerPlayer player = source.getPlayer();
+        if (player == null) return null;
+        //? if >=1.21.9 {
+        boolean isLocal = source.getServer().isSingleplayerOwner(player.nameAndId());
+        //?} else
+        //boolean isLocal = source.getServer().isSingleplayerOwner(player.getGameProfile());
+        return isLocal ? player : null;
+    }
+
+    private static ClickEvent openFile(Path file) {
+        //? if >=1.21.5 {
+        return new ClickEvent.OpenFile(file);
+        //?} else
+        //return new ClickEvent(ClickEvent.Action.OPEN_FILE, file.toString());
+    }
+
+    // Translated by the client, with the server's text as a fallback for players who don't have the mod
+    private static MutableComponent translatable(String key, Object... args) {
+        return Component.translatableWithFallback(key, Language.getInstance().getOrDefault(key), args);
+    }
+
+    private static Path dumpStructureSets(String fileName) throws IOException {
         Path dumpPath = Path.of(Constants.MOD_ID);
         StringBuilder dump = new StringBuilder();
         StructureSetsSet.structureSets.forEach(s -> dump.append("{\n  \"structure\": \"").append(s).append("\",\n  \"factor\": 1//REPLACE WITH YOUR CUSTOM SPREADING FACTOR HERE\n},\n"));
         Files.createDirectories(dumpPath);
-        Files.writeString(dumpPath.resolve(fileName), dump.toString());
+        return Files.writeString(dumpPath.resolve(fileName).toAbsolutePath(), dump.toString());
     }
 }

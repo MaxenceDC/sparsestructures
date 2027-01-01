@@ -1,0 +1,6 @@
+{
+  "command.sparsestructures.dump.dumping": "Volcando los conjuntos de estructuras...",
+  "command.sparsestructures.dump.success": "Conjuntos de estructuras volcados en `%s`",
+  "command.sparsestructures.dump.failure": "No se han podido volcar los conjuntos de estructuras, consulta los registros para ver los errores",
+  "command.sparsestructures.dump.server": "(encontrarás el resultado en los archivos del servidor)"
+}
